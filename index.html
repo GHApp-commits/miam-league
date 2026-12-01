@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Miam League">
+<meta name="theme-color" content="#061238">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Miam League – Vote, commandes & cagnotte</title>
+<style>
+:root{--navy:#061238;--navy2:#0d1f5c;--blue:#1f3fbf;--red:#e30613;--gold:#f5c542;--txt:#eef2ff;--mut:#9fb0e0;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--txt);background:radial-gradient(1200px 600px at 50% -200px,#2a3f9e 0,var(--navy) 60%) fixed;min-height:100vh}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,.18) 1px,transparent 1.5px);background-size:46px 46px;opacity:.35}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 90px;position:relative}
+header{text-align:center;padding:10px 0 4px}
+.stars{font-size:22px;letter-spacing:6px;color:var(--gold)}
+h1{margin:4px 0 0;font-size:30px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+h1 span{color:var(--gold)}
+.sub{color:var(--mut);font-size:14px}
+.me{display:flex;gap:8px;justify-content:center;align-items:center;margin:10px 0;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;backdrop-filter:blur(6px)}
+.card h2{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:8px}
+.badge{display:inline-grid;place-items:center;border-radius:50%;font-weight:900}
+input,select{background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 12px;font-size:15px;width:100%}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px;color:#fff;background:var(--blue);transition:transform .1s}
+button:active{transform:scale(.96)}
+button.red{background:var(--red)}button.gold{background:var(--gold);color:#1a1a1a}button.ghost{background:transparent;border:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+/* match */
+.match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:8px}
+.crest{width:74px;height:74px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.crest.psg{background:linear-gradient(90deg,var(--navy2) 0 34%,var(--red) 34% 66%,var(--navy2) 66%);border:3px solid #fff}
+.crest.opp{background:linear-gradient(135deg,#8e1b2e,#f2a900);border:3px solid #fff}
+.vs{font-size:13px;color:var(--mut)}.vs b{display:block;font-size:26px;color:var(--txt)}
+.score{display:flex;gap:6px;justify-content:center;margin-top:12px;align-items:center}
+.score input{width:64px;text-align:center;font-size:22px;font-weight:900}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:rgba(255,255,255,.1);border-radius:999px;padding:5px 10px;font-size:13px}
+.chip.win{background:var(--gold);color:#111}
+/* resto */
+.restos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.resto{background:rgba(0,0,0,.25);border:2px solid var(--line);border-radius:16px;padding:12px 6px;text-align:center;cursor:pointer;position:relative;color:var(--txt)}
+.resto.on{border-color:var(--gold);background:rgba(245,197,66,.12)}
+.resto .ico{font-size:34px}.resto .nm{font-weight:800;margin-top:4px;font-size:14px}
+.resto .ct{position:absolute;top:-8px;right:-6px;background:var(--red);border-radius:999px;min-width:24px;padding:2px 6px;font-size:12px;font-weight:900}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.leader{margin-top:12px;text-align:center;font-weight:800;color:var(--gold)}
+@media(max-width:520px){.restos{grid-template-columns:repeat(2,1fr)}}
+/* orders */
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.total{display:flex;justify-content:space-between;font-weight:900;font-size:18px;margin-top:10px}
+.big{width:100%;margin-top:12px;padding:14px;font-size:17px}
+.debt{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.25);margin-bottom:8px}
+.debt .t{flex:1}.debt b{color:var(--gold)}
+.bal{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.pos{color:#5ee08a}.neg{color:#ff7b7b}
+.hist{font-size:13px;color:var(--mut);padding:6px 0;border-bottom:1px solid var(--line)}
+.muted{color:var(--mut);font-size:13px}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(6,18,56,.95);border-top:1px solid var(--line);z-index:5}
+.tabs button{flex:1;background:none;border-radius:0;padding:10px 0 12px;font-size:12px;color:var(--mut)}
+.tabs button.on{color:var(--gold)}.tabs button div{font-size:20px}
+.sec{display:none}.sec.on{display:block}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--gold);color:#111;padding:10px 16px;border-radius:12px;font-weight:800;opacity:0;transition:.3s;z-index:9}
+.toast.on{opacity:1}
+.status{font-size:12px;color:var(--mut);text-align:center}
+.players{display:flex;flex-wrap:wrap;gap:8px}
+.pl{background:rgba(0,0,0,.25);border:2px solid var(--line);color:var(--txt);border-radius:999px;padding:8px 14px;font-weight:700}
+.pl.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.ord{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.25);margin-bottom:8px}
+.ord .who{font-weight:800;min-width:70px}.ord input{padding:8px}
+.ord .pr{max-width:90px}
+
+html{-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+.wrap{padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.tabs{padding-bottom:env(safe-area-inset-bottom)}
+input,select{font-size:16px;min-height:44px;-webkit-appearance:none;appearance:none}
+button{min-height:44px;touch-action:manipulation}
+.toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+.pick{position:fixed;inset:0;z-index:20;background:rgba(6,18,56,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.pick h2{font-size:24px;margin:8px 0 18px}
+.pick .players{justify-content:center;max-width:420px}
+.pick .pl{font-size:18px;padding:12px 18px}
+.mebar{display:flex;justify-content:center;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.mebar button{min-height:32px;padding:4px 10px;font-size:13px}
+.payerbox{background:rgba(227,6,19,.15);border:1px solid var(--red);border-radius:14px;padding:12px;margin-top:12px}
+.mh{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="stars">★ ★ ★ ★ ★</div>
+  <h1>Miam <span>League</span></h1>
+  <div class="sub">Le vote du soir, les commandes et la cagnotte de l'équipe</div>
+    <div class="mebar" id="mebar"></div>
+  <div class="status" id="status">Connexion…</div>
+</header>
+
+<!-- SOIREE -->
+<section class="sec on" id="s-cmd">
+<div class="card">
+  <h2 id="mtitle">⚽ Match du soir</h2>
+  <div class="match">
+    <div><div class="crest psg" id="homeCrest">PSG</div><div id="home">Paris SG</div></div>
+    <div class="vs"><span id="mdate"></span><b>VS</b><span id="mtime"></span></div>
+    <div><div class="crest opp" id="oppCrest">ROM</div><div id="away">AS Roma</div></div>
+  </div>
+  <div class="score">
+    <input id="pH" type="number" inputmode="numeric" min="0" placeholder="0"><b>-</b><input id="pA" type="number" inputmode="numeric" min="0" placeholder="0">
+    <button class="gold" id="pronoBtn">Mon prono</button>
+  </div>
+  <div class="chips" id="pronos"></div>
+  <div class="muted" style="margin-top:8px" id="pronoInfo"></div>
+</div>
+
+<div class="card">
+  <h2>🙋 Qui est là ce soir ?</h2>
+  <div class="players" id="players"></div>
+  <div class="row" style="margin-top:10px"><input id="newPl" placeholder="Ajouter un participant"><button id="addPl">+</button></div>
+</div>
+
+<div class="card">
+  <h2>🗳️ On mange quoi ?</h2>
+  <div class="restos" id="restos"></div>
+  <div id="autreBox" style="margin-top:10px;display:none" class="row"><input id="autreIn" placeholder="Ton idée (sushi, tacos…)"><button id="autreBtn">OK</button></div>
+  <div class="leader" id="leader"></div>
+  <div class="chips" id="voters"></div>
+</div>
+<div class="card">
+  <h2>🧾 Ma commande <span class="muted" id="cmdResto"></span></h2>
+  <div class="row"><input id="myItem" placeholder="Ex : Menu Big Mac, grec frites…"><button id="myBtn">OK</button></div>
+</div>
+
+<div class="card">
+  <h2>📋 Commande de l'équipe</h2>
+  <div id="orders"></div>
+  <div id="payZone"></div>
+</div>
+</section>
+
+<!-- CAGNOTTE -->
+<section class="sec" id="s-pot">
+<div class="card"><h2>📊 Soldes (+ on lui doit / − il doit)</h2><div id="bals"></div></div>
+<div class="card"><h2>💸 Qui doit combien à qui</h2><div id="debts"></div></div>
+<div class="card"><h2>🕓 Historique des soirées</h2><div id="hist"></div></div>
+</section>
+
+<!-- MATCHS -->
+<section class="sec" id="s-match">
+<div class="card">
+  <h2>📅 À quoi sert cet onglet ?</h2>
+  <div class="muted">Les matchs du PSG sont déjà programmés. Le jour du match, il s'affiche sur l'accueil et chacun peut faire son prono jusqu'au coup d'envoi. Ensuite on saisit le score ici : un score exact retire 5 € de tes dettes.</div>
+</div>
+<div class="card"><h2>🏁 Scores à saisir</h2><div id="toScore"></div></div>
+<div class="card">
+  <h2>🇫🇷 Ajouter un match (équipe de France…)</h2>
+  <div class="row"><input id="cfgAway" placeholder="Ex : France – Espagne"></div>
+  <div class="row" style="margin-top:8px"><input id="cfgDate" type="datetime-local"><button id="newMatch">Ajouter</button></div>
+</div>
+<div class="card"><h2>📜 Historique des pronos</h2><div id="mhist"></div></div>
+<div class="card"><h2>🗓️ Prochains matchs</h2><div id="mnext"></div></div>
+</section>
+</div>
+
+<nav class="tabs">
+  <button class="on" data-s="cmd"><div>🧾</div>Soirée</button>
+  <button data-s="pot"><div>💸</div>Cagnotte</button>
+  <button data-s="match"><div>⚽</div>Matchs</button>
+</nav>
+<div class="toast" id="toast"></div>
+<div class="pick" id="pick" style="display:none"><div class="stars">★ ★ ★ ★ ★</div><h2>Qui es-tu ?</h2><div class="players" id="pickList"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ====== À REMPLIR : configuration Firebase (Console Firebase › Paramètres du projet › Vos applications › Web) ====== */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyBVED2d-XlzGjMtkFZd2qLPmUBBAvZ5K-E",
+  authDomain:"miam-league.firebaseapp.com",
+  projectId:"miam-league",
+  storageBucket:"miam-league.firebasestorage.app",
+  messagingSenderId:"90361455536",
+  appId:"1:90361455536:web:66a12816583d4dc467ac75"
+};
+/* Code du groupe : toutes les données sont rangées sous ce nom. Change-le pour un mot à vous. */
+const GROUP="miam-league-aulnay";
+const ROOT="groupes/"+GROUP+"/";
+/* ===================================================================================================== */
+const DEFAULT_PLAYERS=["Alain","Robert","Simon","Vahé","Allan","Aristo"];
+const RESTOS=[{id:"mcdo",nm:"McDo",ico:"🍔"},{id:"grec",nm:"Grec",ico:"🥙"},{id:"pizza",nm:"Pizza",ico:"🍕"},{id:"autre",nm:"Autre",ico:"✨"}];
+const DEF_MATCH={id:"2026-11-25-roma",away:"AS Roma",when:"Mer. 25 nov. · 21:00",t:1795633200000};
+const BONUS=5;
+const $=id=>document.getElementById(id);
+const r2=n=>Math.round(n*100)/100;
+const eur=n=>r2(n).toFixed(2).replace(".",",")+" €";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=s=>String(s).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").slice(0,40)||"x";
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1800)}
+
+const S={players:{},presence:{},orders:{},votes:{},matches:{},pronos:{},ledger:{},config:{}};
+let db=null,me="";try{me=localStorage.getItem("miam_me3")||""}catch(e){}
+const local={load(){try{Object.assign(S,JSON.parse(localStorage.getItem("miam_state3")||"{}"))}catch(e){}},save(){try{localStorage.setItem("miam_state3",JSON.stringify(S))}catch(e){}}};
+async function put(col,id,val){ if(val===null) delete S[col][id]; else S[col][id]=val; render();
+  if(db){try{const d=db.doc(ROOT+col+"/"+id); val===null?await d.delete():await d.set(JSON.parse(JSON.stringify(val)));}catch(e){toast("Erreur de sauvegarde")}} else local.save(); }
+
+async function init(){
+  render();
+  if(!window.firebase||!FIREBASE_CONFIG.apiKey||FIREBASE_CONFIG.apiKey.startsWith("COLLE")){$("status").textContent="⚠️ Firebase pas configuré : mode local";local.load();render();return}
+  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();}catch(e){$("status").textContent="⚠️ Erreur Firebase : mode local";local.load();render();return}
+  let first=0;const cols=Object.keys(S);
+  cols.forEach(c=>db.collection(ROOT+c).onSnapshot(snap=>{const o={};snap.forEach(d=>o[d.id]=d.data());S[c]=o;
+      if(++first>=cols.length)$("status").textContent="🟢 Synchronisé avec l'équipe";render()},
+    ()=>{$("status").textContent="⚠️ Problème de synchro"}));
+}
+
+/* ---- joueurs ---- */
+function players(){const m={};DEFAULT_PLAYERS.forEach(n=>m[key(n)]=n);Object.values(S.players).forEach(p=>m[key(p.name)]=p.name);
+  return Object.entries(m).map(([k,n])=>({k,n})).sort((a,b)=>a.n.localeCompare(b.n))}
+const nameOf=k=>(players().find(p=>p.k===k)||{}).n||k;
+const isHere=k=>!!(S.presence[k]&&S.presence[k].here);
+const present=()=>players().filter(p=>isHere(p.k));
+function setMe(k){me=k;try{localStorage.setItem("miam_me3",k)}catch(e){};$("pick").style.display="none";if(!isHere(k))put("presence",k,{here:true});render()}
+$("addPl").onclick=()=>{const v=$("newPl").value.trim();if(!v)return;put("players",key(v),{name:v.slice(0,20)});put("presence",key(v),{here:true});$("newPl").value="";toast(v+" ajouté 👋")};
+
+/* ---- match & pronos ---- */
+// Calendrier PSG (heure de Paris, UTC+1 en hiver). tbc = horaire à confirmer
+const P=(y,mo,d,h,mi)=>Date.UTC(y,mo-1,d,h-1,mi);
+const SCHEDULE=[
+ ["2026-11-25-roma","PSG","AS Roma","Ligue des champions",P(2026,11,25,21,0)],
+ ["2026-11-28-lorient","PSG","FC Lorient","Ligue 1",P(2026,11,28,21,0),1],
+ ["2026-12-05-toulouse","Toulouse","PSG","Ligue 1",P(2026,12,5,21,0),1],
+ ["2026-12-08-villa","Aston Villa","PSG","Ligue des champions",P(2026,12,8,21,0)],
+ ["2026-12-12-pfc","PSG","Paris FC","Ligue 1",P(2026,12,12,21,0),1],
+ ["2027-01-03-lens","Lens","PSG","Ligue 1",P(2027,1,3,20,45)],
+ ["2027-01-16-angers","Angers","PSG","Ligue 1",P(2027,1,16,21,0),1],
+ ["2027-01-20-como","Côme","PSG","Ligue des champions",P(2027,1,20,21,0)],
+ ["2027-01-23-auxerre","PSG","Auxerre","Ligue 1",P(2027,1,23,21,0),1],
+ ["2027-01-27-gala","PSG","Galatasaray","Ligue des champions",P(2027,1,27,21,0)],
+ ["2027-01-30-monaco","Monaco","PSG","Ligue 1",P(2027,1,30,21,0),1],
+ ["2027-02-07-om","PSG","Marseille","Ligue 1",P(2027,2,7,20,45)],
+ ["2027-02-13-lemans","Le Mans","PSG","Ligue 1",P(2027,2,13,21,0),1],
+ ["2027-02-20-brest","PSG","Brest","Ligue 1",P(2027,2,20,21,0),1],
+ ["2027-02-28-lens","PSG","Lens","Ligue 1",P(2027,2,28,20,45)]
+].map(([id,home,away,comp,kick,tbc])=>({id,home,away,comp,kick,tbc:!!tbc}));
+function matches(){const m={};SCHEDULE.forEach(x=>m[x.id]={...x});
+  Object.entries(S.matches).forEach(([id,v])=>{m[id]={...(m[id]||{}),...v,id}});
+  return Object.values(m).filter(x=>x.kick).sort((a,b)=>a.kick-b.kick)}
+const dayKey=t=>new Date(t).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris"});
+const isToday=m=>dayKey(m.kick)===dayKey(Date.now());
+function curMatch(){const now=Date.now();return matches().find(m=>!done(m)&&m.kick+3*3600e3>now)||null}
+const pronoOpen=m=>m&&isToday(m)&&Date.now()<m.kick&&!done(m);
+const pronosOf=mid=>Object.values(S.pronos).filter(p=>p.mid===mid);
+const done=m=>m.rh!=null&&m.ra!=null;
+const mName=m=>`${m.home} – ${m.away}`;
+const fmtKick=m=>new Date(m.kick).toLocaleString("fr-FR",{timeZone:"Europe/Paris",weekday:"short",day:"numeric",month:"short",...(m.tbc?{}:{hour:"2-digit",minute:"2-digit"})})+(m.tbc?" · heure à confirmer":"");
+const crest=n=>/^psg$/i.test(n)?"PSG":n.replace(/^(AS|FC|SSC|AC|RC|OGC)\s+/i,"").slice(0,3).toUpperCase();
+$("pronoBtn").onclick=()=>{const m=curMatch();if(!pronoOpen(m))return toast("Pronos ouverts le jour du match, avant le coup d'envoi");const h=$("pH").value,a=$("pA").value;if(h===""||a==="")return toast("Mets les deux scores");
+  put("pronos",m.id+"__"+me,{mid:m.id,name:nameOf(me),h:+h,a:+a});$("pH").value="";$("pA").value="";toast("Prono enregistré ⚽")};
+function saveScore(m,h,a){if(h===""||a==="")return toast("Score incomplet");if(!confirm(`Score final : ${mName(m)} ${h}-${a} ?`))return;
+  const base=SCHEDULE.some(x=>x.id===m.id)?{}:{home:m.home,away:m.away,comp:m.comp,kick:m.kick};put("matches",m.id,{...(S.matches[m.id]||{}),...base,rh:+h,ra:+a});toast("Score validé 🏁")}
+$("newMatch").onclick=()=>{const t=$("cfgAway").value.trim(),d=$("cfgDate").value;if(!t||!d)return toast("Match + date/heure");
+  const [home,away]=t.split(/\s*[–-]\s*/);const kick=new Date(d).getTime();
+  put("matches",Date.now()+"-"+key(t),{home:home||t,away:away||"?",comp:"Match",kick});$("cfgAway").value="";$("cfgDate").value="";toast("Match ajouté 📅")};
+
+/* ---- commande ---- */
+const itemsOf=k=>{const o=S.orders[k];if(!o)return[];return o.items?o.items:(o.item?[o.item]:[])};
+function delItem(i){const it=itemsOf(me).slice();it.splice(i,1);put("orders",me,it.length?{name:nameOf(me),items:it}:null)}
+$("myItem").onkeydown=e=>{if(e.key==="Enter")$("myBtn").click()};
+$("myBtn").onclick=()=>{const v=$("myItem").value.trim();if(!v)return;put("orders",me,{name:nameOf(me),items:[...itemsOf(me),v.slice(0,80)]});$("myItem").value="";toast("Commande ajoutée 🧾")};
+const payer=()=>(S.config.payer||{}).pk||"";const paid=()=>!!(S.config.payer||{}).paid;
+function iPaid(){put("config","payer",{pk:me,paid:true})}
+function goPay(){put("config","payer",{pk:me});toast("Tu pars payer 🏃")}
+function cancelPay(){put("config","payer",null)}
+async function validatePay(){
+  const parts=[];
+  for(const p of present())for(const [i,it] of itemsOf(p.k).entries()){const v=parseFloat((document.querySelector(`input[data-pk="${p.k}::${i}"]`)||{}).value);if(!(v>=0))return toast("Prix manquant : "+p.n+" – "+it);parts.push({name:p.n,item:it,amount:r2(v)})}
+  if(!parts.length)return toast("Aucune commande");
+  const tot=parts.reduce((s,p)=>s+p.amount,0);if(!confirm(`Total payé : ${eur(tot)}. On envoie dans la cagnotte ?`))return;
+  const L=leader();
+  await put("ledger",Date.now()+"-"+me,{type:"meal",payer:nameOf(me),resto:L?L.label:"",match:curMatch()?mName(curMatch()):"",t:Date.now(),parts});
+  for(const k of Object.keys(S.orders))await put("orders",k,null);
+  for(const k of Object.keys(S.votes))await put("votes",k,null);
+  await put("config","payer",null);toast("C'est dans la cagnotte 💪");showTab("pot")}
+function splitEq(){const n=document.querySelectorAll("input[data-pk]").length;const t=parseFloat($("ticket").value);if(!(t>0)||!n)return toast("Mets le total du ticket");
+  const each=Math.floor(t/n*100)/100;let rest=r2(t-each*n);
+  document.querySelectorAll("input[data-pk]").forEach((el,i)=>{el.value=(i===0?r2(each+rest):each).toFixed(2)});}
+
+/* ---- argent ---- */
+function bonuses(){const out=[];matches().filter(done).forEach(m=>{const ps=pronosOf(m.id);const win=ps.filter(p=>p.h===m.rh&&p.a===m.ra);const lose=ps.filter(p=>!(p.h===m.rh&&p.a===m.ra));
+  if(win.length&&lose.length){const each=BONUS*win.length/lose.length;out.push({m,win:win.map(p=>p.name),lose:lose.map(p=>p.name),each})}});return out}
+function balances(){const b={};const add=(n,v)=>{b[n]=(b[n]||0)+v};
+  Object.values(S.ledger).forEach(e=>{
+    if(e.type==="meal")e.parts.forEach(p=>{if(key(p.name)!==key(e.payer)){add(e.payer,p.amount);add(p.name,-p.amount)}});
+    if(e.type==="pay"){add(e.from,e.amount);add(e.to,-e.amount)}});
+  bonuses().forEach(x=>{x.win.forEach(n=>add(n,BONUS));x.lose.forEach(n=>add(n,-x.each))});
+  return b}
+function settle(b){const cr=[],de=[];for(const[n,v]of Object.entries(b)){if(v>0.004)cr.push([n,v]);else if(v<-0.004)de.push([n,-v])}
+  cr.sort((a,b)=>b[1]-a[1]);de.sort((a,b)=>b[1]-a[1]);const out=[];let i=0,j=0;
+  while(i<de.length&&j<cr.length){const m=Math.min(de[i][1],cr[j][1]);out.push({from:de[i][0],to:cr[j][0],amount:r2(m)});de[i][1]-=m;cr[j][1]-=m;if(de[i][1]<0.005)i++;if(cr[j][1]<0.005)j++}
+  return out}
+function pay(d){if(!confirm(`${d.from} a remboursé ${eur(d.amount)} à ${d.to} ?`))return;put("ledger",Date.now()+"-pay",{type:"pay",from:d.from,to:d.to,amount:d.amount,t:Date.now()});toast("Remboursement noté ✅")}
+
+/* ---- vote ---- */
+function leader(){const c={};Object.values(S.votes).forEach(v=>{const l=v.r==="autre"?(v.other||"Autre"):RESTOS.find(r=>r.id===v.r)?.nm;if(l)c[l]=(c[l]||0)+1});
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return top?{label:top[0],n:top[1]}:null}
+function vote(r){if(r==="autre"){$("autreBox").style.display="flex";return}put("votes",me,{name:nameOf(me),r})}
+$("autreBtn").onclick=()=>{const v=$("autreIn").value.trim();if(!v)return;put("votes",me,{name:nameOf(me),r:"autre",other:v.slice(0,30)});$("autreIn").value=""};
+
+/* ---- render ---- */
+function chip(txt,cls){const c=document.createElement("div");c.className="chip"+(cls?" "+cls:"");c.textContent=txt;return c}
+function render(){
+  const all=players(),pres=present();
+  // choix du joueur
+  if(!me||!all.some(p=>p.k===me)){$("pick").style.display="flex";const pl=$("pickList");pl.innerHTML="";
+    all.forEach(p=>{const b=document.createElement("button");b.className="pl";b.textContent=p.n;b.onclick=()=>setMe(p.k);pl.appendChild(b)})}
+  else $("pick").style.display="none";
+  $("mebar").innerHTML="";if(me){const s=document.createElement("span");s.innerHTML=`Je suis <b>${esc(nameOf(me))}</b>`;const b=document.createElement("button");b.className="ghost";b.textContent="changer";b.onclick=()=>{me="";render()};$("mebar").append(s,b)}
+
+  // match
+  const m=curMatch();
+  if(m){$("mtitle").textContent=(isToday(m)?"⚽ Match du soir · ":"📅 Prochain match · ")+m.comp;$("home").textContent=m.home;$("away").textContent=m.away;
+    $("homeCrest").textContent=crest(m.home);$("oppCrest").textContent=crest(m.away);
+    $("homeCrest").className="crest "+(/^psg$/i.test(m.home)?"psg":"opp");$("oppCrest").className="crest "+(/^psg$/i.test(m.away)?"psg":"opp");
+    const d=new Date(m.kick);$("mdate").textContent=d.toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",weekday:"short",day:"numeric",month:"short"});
+    $("mtime").textContent=m.tbc?"heure à conf.":d.toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"})}
+  const open=pronoOpen(m);document.querySelector(".score").style.display=open?"flex":"none";
+  $("pronoInfo").textContent=!m?"Aucun match programmé":open?"🏆 Pronos ouverts jusqu'au coup d'envoi · score exact = −5 € sur tes dettes":isToday(m)?"🔒 Pronos fermés, le match a commencé":"🔒 Les pronos ouvriront le jour du match";
+  const pr=$("pronos");pr.innerHTML="";const ps=m?pronosOf(m.id):[];
+  ps.forEach(p=>pr.appendChild(chip(`${p.name} : ${p.h}-${p.a}`)));
+  if(m&&!ps.length&&open)pr.innerHTML='<span class="muted">Aucun prono pour l\'instant</span>';
+
+  // présence
+  const pl=$("players");pl.innerHTML="";all.forEach(p=>{const b=document.createElement("button");const on=isHere(p.k);b.className="pl"+(on?" on":"");
+    b.textContent=(on?"✓ ":"")+p.n;b.onclick=()=>put("presence",p.k,on?null:{here:true});pl.appendChild(b)});
+
+  // ma commande
+  const L=leader();$("cmdResto").textContent=L?"· "+L.label:"";
+  $("myItem").placeholder=itemsOf(me).length?"Ajouter une autre commande…":"Ex : Menu Big Mac, grec frites…";
+
+  // commandes équipe + paiement
+  const pk=payer(),iAmPayer=pk&&pk===me;const ords=pres.filter(p=>itemsOf(p.k).length);
+  const keep={};document.querySelectorAll("input[data-pk]").forEach(el=>keep[el.dataset.pk]=el.value);if($("ticket"))keep.__t=$("ticket").value;const fk=document.activeElement&&(document.activeElement.dataset.pk||(document.activeElement.id==="ticket"?"__t":""));
+  const od=$("orders");od.innerHTML="";
+  if(!ords.length)od.innerHTML='<div class="muted">Pas encore de commande</div>';
+  ords.forEach(p=>itemsOf(p.k).forEach((it,i)=>{const r=document.createElement("div");r.className="ord";const id=p.k+"::"+i;
+    r.innerHTML=`<span class="who">${i===0?esc(p.n):""}</span><span style="flex:1">${esc(it)}</span>`+(iAmPayer&&paid()?`<input class="pr" data-pk="${esc(id)}" type="number" inputmode="decimal" step="0.01" min="0" placeholder="€" value="${esc(keep[id]||"")}">`:"");
+    if(p.k===me&&!(iAmPayer&&paid())){const x=document.createElement("button");x.className="ghost";x.textContent="✕";x.style.cssText="min-height:32px;padding:2px 10px";x.onclick=()=>delItem(i);r.appendChild(x)}
+    od.appendChild(r)}));
+  const pz=$("payZone");pz.innerHTML="";
+  if(!pk){if(ords.length){const b=document.createElement("button");b.className="big red";b.textContent="🏃 Je pars payer";b.onclick=goPay;pz.appendChild(b)}}
+  else if(iAmPayer&&!paid()){const box=document.createElement("div");box.className="payerbox";
+    box.innerHTML=`<b>🏃 Tu es parti payer.</b><div class="muted" style="margin:4px 0 8px">Une fois le paiement fait, appuie ici pour entrer les prix du ticket.</div><button class="big gold" id="paidB">💳 J'ai payé</button><button class="ghost" id="cancB" style="width:100%;margin-top:8px">Annuler</button>`;
+    pz.appendChild(box);$("paidB").onclick=iPaid;$("cancB").onclick=cancelPay}
+  else if(iAmPayer){const box=document.createElement("div");box.className="payerbox";
+    box.innerHTML=`<b>💳 Entre les prix du ticket</b><div class="muted" style="margin:4px 0 8px">Le prix à côté de chaque commande, ou le total du ticket pour diviser à parts égales entre les commandes.</div>
+    <div class="row"><input id="ticket" type="number" inputmode="decimal" step="0.01" placeholder="Total ticket €" value="${esc(keep.__t||"")}"><button id="splitB">÷ Diviser</button></div>
+    <button class="big gold" id="valB">✅ Envoyer dans la cagnotte</button><button class="ghost" id="cancB" style="width:100%;margin-top:8px">Annuler</button>`;
+    pz.appendChild(box);if(fk){const el=fk==="__t"?$("ticket"):document.querySelector(`input[data-pk="${fk}"]`);el&&el.focus()}$("splitB").onclick=splitEq;$("valB").onclick=validatePay;$("cancB").onclick=cancelPay}
+  else{const d=document.createElement("div");d.className="payerbox";d.innerHTML=`🏃 <b>${esc(nameOf(pk))}</b> ${paid()?"a payé, il entre les prix…":"est parti payer…"}`;pz.appendChild(d)}
+
+  // cagnotte
+  const b=balances();const bl=$("bals");bl.innerHTML="";
+  Object.entries(b).sort((a,b)=>b[1]-a[1]).forEach(([n,v])=>{if(Math.abs(v)<0.005)return;const r=document.createElement("div");r.className="bal";
+    r.innerHTML=`<span>${esc(n)}</span><span class="${v>0?"pos":"neg"}"><b>${v>0?"+":"−"}${eur(Math.abs(v))}</b></span>`;bl.appendChild(r)});
+  if(!bl.children.length)bl.innerHTML='<div class="muted">Tout le monde est à 0 🤝</div>';
+  const dl=$("debts");dl.innerHTML="";settle(b).forEach(d=>{const r=document.createElement("div");r.className="debt";
+    r.innerHTML=`<div class="t">${esc(d.from)} doit <b>${eur(d.amount)}</b> à ${esc(d.to)}</div>`;const bt=document.createElement("button");bt.textContent="Payé ✓";bt.onclick=()=>pay(d);r.appendChild(bt);dl.appendChild(r)});
+  if(!dl.children.length)dl.innerHTML='<div class="muted">Personne ne doit rien</div>';
+  const hl=$("hist");hl.innerHTML="";
+  const items=Object.entries(S.ledger).map(([id,e])=>({id,e,t:e.t}));bonuses().forEach(x=>items.push({bonus:x,t:x.m.kick||0}));
+  items.sort((a,b)=>b.t-a.t).slice(0,50).forEach(it=>{const r=document.createElement("div");r.className="hist";const dt=new Date(it.t).toLocaleDateString("fr-FR",{day:"2-digit",month:"short"});
+    if(it.bonus){r.innerHTML=`🏆 <b style="color:var(--gold)">${esc(it.bonus.win.join(", "))}</b> : score exact ${esc(mName(it.bonus.m))} → −${BONUS} € de dettes chacun`;hl.appendChild(r);return}
+    const e=it.e;const txt=document.createElement("div");
+    if(e.type==="meal")txt.innerHTML=`<b style="color:var(--txt)">${dt} · ${esc(e.payer)} a payé ${eur(e.parts.reduce((s,p)=>s+p.amount,0))}</b>${e.resto?" · "+esc(e.resto):""}<br>`+e.parts.map(p=>`${esc(p.name)} : ${esc(p.item)} ${eur(p.amount)}`).join(" · ");
+    else txt.textContent=`${dt} · ${e.from} a remboursé ${eur(e.amount)} à ${e.to}`;
+    const x=document.createElement("button");x.className="ghost";x.textContent="✕";x.style.cssText="min-height:28px;padding:2px 8px;font-size:12px;float:right";
+    x.onclick=()=>{if(confirm("Supprimer cette ligne ?"))put("ledger",it.id,null)};r.append(x,txt);hl.appendChild(r)});
+  if(!hl.children.length)hl.innerHTML='<div class="muted">Aucune soirée enregistrée</div>';
+
+  // vote
+  const votes=Object.values(S.votes);const mine=S.votes[me];const box=$("restos");box.innerHTML="";
+  RESTOS.forEach(r=>{const n=votes.filter(v=>v.r===r.id).length;const d=document.createElement("button");d.className="resto"+(mine&&mine.r===r.id?" on":"");
+    d.innerHTML=`<div class="ico">${r.ico}</div><div class="nm">${r.nm}</div>${n?`<div class="ct">${n}</div>`:""}<div class="bar"><i style="width:${votes.length?n/votes.length*100:0}%"></i></div>`;
+    d.onclick=()=>vote(r.id);box.appendChild(d)});
+  $("leader").textContent=L?`🏆 En tête : ${L.label} (${L.n} vote${L.n>1?"s":""})`:"Personne n'a voté";
+  const vs=$("voters");vs.innerHTML="";votes.forEach(v=>vs.appendChild(chip(`${v.name} → ${v.r==="autre"?(v.other||"Autre"):RESTOS.find(r=>r.id===v.r)?.nm}`)));
+
+  // onglet matchs
+  const now=Date.now(),ms=matches();
+  const ts=$("toScore");ts.innerHTML="";ms.filter(x=>!done(x)&&x.kick<now).forEach(x=>{const r=document.createElement("div");r.className="mh";
+    r.innerHTML=`<b>${esc(mName(x))}</b> <span class="muted">${esc(fmtKick(x))}</span>`;const row=document.createElement("div");row.className="row";row.style.marginTop="6px";
+    row.innerHTML=`<input type="number" inputmode="numeric" placeholder="${esc(x.home)}"><input type="number" inputmode="numeric" placeholder="${esc(x.away)}"><button class="gold">OK</button>`;
+    const [i1,i2,bt]=row.children;bt.onclick=()=>saveScore(x,i1.value,i2.value);r.appendChild(row);ts.appendChild(r)});
+  if(!ts.children.length)ts.innerHTML='<div class="muted">Rien à saisir pour l\'instant</div>';
+  const mh=$("mhist");mh.innerHTML="";ms.filter(x=>x.kick<now||done(x)).reverse().forEach(x=>{const ps=pronosOf(x.id);if(!ps.length&&!done(x))return;const r=document.createElement("div");r.className="mh";
+    r.innerHTML=`<b>${esc(mName(x))}</b> <span class="muted">${esc(fmtKick(x))}</span> ${done(x)?`<span class="chip win">${x.rh}-${x.ra}</span>`:'<span class="chip">score à saisir</span>'}<br>`+
+      (ps.map(p=>{const ex=done(x)&&p.h===x.rh&&p.a===x.ra;return `${ex?"🏆 ":""}${esc(p.name)} ${p.h}-${p.a}`}).join(" · ")||'<span class="muted">aucun prono</span>');mh.appendChild(r)});
+  if(!mh.children.length)mh.innerHTML='<div class="muted">Pas encore d\'historique</div>';
+  const mn=$("mnext");mn.innerHTML="";ms.filter(x=>x.kick>=now).slice(0,8).forEach(x=>{const r=document.createElement("div");r.className="mh";r.innerHTML=`<b>${esc(mName(x))}</b> · ${esc(x.comp)}<br><span class="muted">${esc(fmtKick(x))}</span>`;mn.appendChild(r)});
+}
+function showTab(s){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.s===s));
+  document.querySelectorAll(".sec").forEach(x=>x.classList.toggle("on",x.id==="s-"+s));scrollTo(0,0)}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.s));
+init();
+</script>
+
+
+</body>
+</html>
