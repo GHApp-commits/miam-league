@@ -89,6 +89,12 @@ button{min-height:44px;touch-action:manipulation}
 .pick .pl{font-size:18px;padding:12px 18px}
 .mebar{display:flex;justify-content:center;gap:8px;align-items:center;font-size:14px;margin-top:6px}
 .mebar button{min-height:32px;padding:4px 10px;font-size:13px}
+.stadium{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(245,197,66,.18),rgba(227,6,19,.12));border:1px solid var(--gold);border-radius:16px;padding:12px;cursor:pointer;color:var(--txt);width:100%;text-align:left}
+.stadium .ic{font-size:34px}.stadium .nm{font-weight:900;font-size:17px;color:var(--gold)}
+.okbadge{display:inline-flex;align-items:center;gap:4px;background:#1f9d55;color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;margin-left:6px}
+.codes{margin-top:8px;font-size:20px;font-weight:900;letter-spacing:2px;text-align:center;background:rgba(0,0,0,.35);border-radius:12px;padding:10px}
+.lockmsg{background:rgba(0,0,0,.3);border-radius:10px;padding:8px 10px;margin-bottom:10px}
+button:disabled{opacity:.4}
 .payerbox{background:rgba(227,6,19,.15);border:1px solid var(--red);border-radius:14px;padding:12px;margin-top:12px}
 .mh{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.6}
 </style>
@@ -97,7 +103,7 @@ button{min-height:44px;touch-action:manipulation}
 <div class="wrap">
 <header>
   <div class="stars">★ ★ ★ ★ ★</div>
-  <h1>Miam <span>League</span></h1>
+  <h1>Miam <span>League</span> <sup style="font-size:13px;color:var(--mut);font-weight:700">1.2</sup></h1>
   <div class="sub">Le vote du soir, les commandes et la cagnotte de l'équipe</div>
     <div class="mebar" id="mebar"></div>
   <div class="status" id="status">Connexion…</div>
@@ -120,6 +126,11 @@ button{min-height:44px;touch-action:manipulation}
   <div class="muted" style="margin-top:8px" id="pronoInfo"></div>
 </div>
 
+<div class="card" id="hostCard">
+  <h2>🏟️ Le match a lieu au…</h2>
+  <div id="hostZone"></div>
+</div>
+
 <div class="card">
   <h2>🙋 Qui est là ce soir ?</h2>
   <div class="players" id="players"></div>
@@ -128,6 +139,7 @@ button{min-height:44px;touch-action:manipulation}
 
 <div class="card">
   <h2>🗳️ On mange quoi ?</h2>
+  <div class="lockmsg muted" id="voteLock" style="display:none"></div>
   <div class="restos" id="restos"></div>
   <div id="autreBox" style="margin-top:10px;display:none" class="row"><input id="autreIn" placeholder="Ton idée (sushi, tacos…)"><button id="autreBtn">OK</button></div>
   <div class="leader" id="leader"></div>
@@ -135,6 +147,7 @@ button{min-height:44px;touch-action:manipulation}
 </div>
 <div class="card">
   <h2>🧾 Ma commande <span class="muted" id="cmdResto"></span></h2>
+  <div class="lockmsg muted" id="orderLock" style="display:none"></div>
   <div class="row"><input id="myItem" placeholder="Ex : Menu Big Mac, grec frites…"><button id="myBtn">OK</button></div>
 </div>
 
@@ -226,7 +239,7 @@ function players(){const m={};DEFAULT_PLAYERS.forEach(n=>m[key(n)]=n);Object.val
 const nameOf=k=>(players().find(p=>p.k===k)||{}).n||k;
 const isHere=k=>!!(S.presence[k]&&S.presence[k].here);
 const present=()=>players().filter(p=>isHere(p.k));
-function setMe(k){me=k;try{localStorage.setItem("miam_me3",k)}catch(e){};$("pick").style.display="none";if(!isHere(k))put("presence",k,{here:true});render()}
+function setMe(k){me=k;try{localStorage.setItem("miam_me3",k)}catch(e){};$("pick").style.display="none";if(!isHere(k)&&presOpen())put("presence",k,{here:true});render()}
 $("addPl").onclick=()=>{const v=$("newPl").value.trim();if(!v)return;put("players",key(v),{name:v.slice(0,20)});put("presence",key(v),{here:true});$("newPl").value="";toast(v+" ajouté 👋")};
 
 /* ---- match & pronos ---- */
@@ -273,11 +286,25 @@ $("newMatch").onclick=()=>{const t=$("cfgAway").value.trim(),d=$("cfgDate").valu
 const itemsOf=k=>{const o=S.orders[k];if(!o)return[];return o.items?o.items:(o.item?[o.item]:[])};
 function delItem(i){const it=itemsOf(me).slice();it.splice(i,1);put("orders",me,it.length?{name:nameOf(me),items:it}:null)}
 $("myItem").onkeydown=e=>{if(e.key==="Enter")$("myBtn").click()};
-$("myBtn").onclick=()=>{const v=$("myItem").value.trim();if(!v)return;put("orders",me,{name:nameOf(me),items:[...itemsOf(me),v.slice(0,80)]});$("myItem").value="";toast("Commande ajoutée 🧾")};
+$("myBtn").onclick=()=>{if(!dayOpen())return toast("Les commandes ouvrent le jour du match");const v=$("myItem").value.trim();if(!v)return;put("orders",me,{name:nameOf(me),items:[...itemsOf(me),v.slice(0,80)]});$("myItem").value="";toast("Commande ajoutée 🧾")};
+/* ---- horaires ---- */
+function presOpen(){const m=curMatch();return !!(m&&Date.now()>=m.kick-48*3600e3)}
+function dayOpen(){const m=curMatch();return !!(m&&isToday(m))}
+function payOpen(){const m=curMatch();const n=Date.now();return !!(m&&n>=m.kick-2*3600e3&&n<=m.kick+4*3600e3)}
+const hhmm=t=>new Date(t).toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"});
+/* ---- qui reçoit ---- */
+const STADES={vahe:"Stade Vahembley",simon:"San Simon",aristo:"Allianz Harryviera",alain:"Maracalain",robert:"Stade Robert Kopa",allan:"GroupAllan Stadium"};
+const stadeOf=k=>STADES[k]||("Stade "+nameOf(k));
+function curHost(){const h=S.config.host;const m=curMatch();return h&&m&&h.mid===m.id?h.pk:""}
+function iHost(){const m=curMatch();if(!m)return toast("Pas de match programmé");put("config","host",{pk:me,mid:m.id});toast("🏟️ Bienvenue au "+stadeOf(me))}
+function unHost(){put("config","host",null)}
+let showCodes=false;
 const payer=()=>(S.config.payer||{}).pk||"";const paid=()=>!!(S.config.payer||{}).paid;
 function iPaid(){put("config","payer",{pk:me,paid:true})}
-function goPay(){put("config","payer",{pk:me});toast("Tu pars payer 🏃")}
+function goPay(){if(!payOpen())return toast("Possible à partir de 2h avant le match");put("config","payer",{pk:me});toast("Tu pars payer 🏃")}
 function cancelPay(){put("config","payer",null)}
+function takeOver(){if(!confirm(nameOf(payer())+" est indiqué comme parti payer. C'est toi qui paies à sa place ?"))return;put("config","payer",{pk:me});toast("C'est toi qui paies 💳")}
+function forceCancel(){if(!confirm("Annuler le « parti payer » de "+nameOf(payer())+" ?"))return;put("config","payer",null);toast("Annulé")}
 async function validatePay(){
   const parts=[];
   for(const p of present())for(const [i,it] of itemsOf(p.k).entries()){const v=parseFloat((document.querySelector(`input[data-pk="${p.k}::${i}"]`)||{}).value);if(!(v>=0))return toast("Prix manquant : "+p.n+" – "+it);parts.push({name:p.n,item:it,amount:r2(v)})}
@@ -310,7 +337,7 @@ function pay(d){if(!confirm(`${d.from} a remboursé ${eur(d.amount)} à ${d.to} 
 /* ---- vote ---- */
 function leader(){const c={};Object.values(S.votes).forEach(v=>{const l=v.r==="autre"?(v.other||"Autre"):RESTOS.find(r=>r.id===v.r)?.nm;if(l)c[l]=(c[l]||0)+1});
   const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return top?{label:top[0],n:top[1]}:null}
-function vote(r){if(r==="autre"){$("autreBox").style.display="flex";return}put("votes",me,{name:nameOf(me),r})}
+function vote(r){if(!dayOpen())return toast("Le vote ouvre le jour du match");if(r==="autre"){$("autreBox").style.display="flex";return}put("votes",me,{name:nameOf(me),r})}
 $("autreBtn").onclick=()=>{const v=$("autreIn").value.trim();if(!v)return;put("votes",me,{name:nameOf(me),r:"autre",other:v.slice(0,30)});$("autreIn").value=""};
 
 /* ---- render ---- */
@@ -336,11 +363,26 @@ function render(){
   ps.forEach(p=>pr.appendChild(chip(`${p.name} : ${p.h}-${p.a}`)));
   if(m&&!ps.length&&open)pr.innerHTML='<span class="muted">Aucun prono pour l\'instant</span>';
 
+  // qui reçoit
+  const hz=$("hostZone");hz.innerHTML="";const hk=curHost();
+  if(!m){hz.innerHTML='<div class="muted">Aucun match programmé</div>'}
+  else if(hk){const b=document.createElement("button");b.className="stadium";
+    b.innerHTML=`<span class="ic">🏟️</span><span style="flex:1"><span class="muted">Le match a lieu au :</span><br><span class="nm">${esc(stadeOf(hk))}</span><br><span class="muted">chez ${esc(nameOf(hk))}</span><span class="okbadge">✅ Validé</span></span>`;
+    hz.appendChild(b);
+    if(hk===me){const x=document.createElement("button");x.className="ghost";x.style.cssText="width:100%;margin-top:8px";x.textContent="Je ne reçois plus";x.onclick=unHost;hz.appendChild(x)}}
+  else{const t=document.createElement("div");t.className="muted";t.style.marginBottom="8px";t.textContent="Personne n'a encore dit qu'il reçoit.";
+    const b=document.createElement("button");b.className="big gold";b.textContent="🏠 Je reçois chez moi ("+stadeOf(me)+")";b.onclick=iHost;hz.append(t,b)}
+
   // présence
   const pl=$("players");pl.innerHTML="";all.forEach(p=>{const b=document.createElement("button");const on=isHere(p.k);b.className="pl"+(on?" on":"");
-    b.textContent=(on?"✓ ":"")+p.n;b.onclick=()=>put("presence",p.k,on?null:{here:true});pl.appendChild(b)});
+    b.textContent=(on?"✓ ":"")+p.n;b.onclick=()=>{if(!presOpen())return toast("Présence possible 48 h avant le match");put("presence",p.k,on?null:{here:true})};pl.appendChild(b)});
+  if(!presOpen()){const t=document.createElement("div");t.className="muted";t.style.cssText="margin-top:8px;width:100%";const mm=curMatch();t.textContent=mm?"🔒 Présence ouverte à partir du "+new Date(mm.kick-48*3600e3).toLocaleString("fr-FR",{timeZone:"Europe/Paris",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"🔒 Aucun match programmé";pl.appendChild(t)}
 
   // ma commande
+  const dOpen=dayOpen();const m0=curMatch();
+  const lockTxt=m0?"🔒 Ouvre le jour du match ("+new Date(m0.kick).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",weekday:"long",day:"numeric",month:"long"})+")":"🔒 Aucun match programmé";
+  $("voteLock").style.display=dOpen?"none":"block";$("voteLock").textContent=lockTxt;$("restos").style.opacity=dOpen?1:.35;
+  $("orderLock").style.display=dOpen?"none":"block";$("orderLock").textContent=lockTxt;$("myItem").disabled=!dOpen;$("myBtn").disabled=!dOpen;
   const L=leader();$("cmdResto").textContent=L?"· "+L.label:"";
   $("myItem").placeholder=itemsOf(me).length?"Ajouter une autre commande…":"Ex : Menu Big Mac, grec frites…";
 
@@ -354,7 +396,8 @@ function render(){
     if(p.k===me&&!(iAmPayer&&paid())){const x=document.createElement("button");x.className="ghost";x.textContent="✕";x.style.cssText="min-height:32px;padding:2px 10px";x.onclick=()=>delItem(i);r.appendChild(x)}
     od.appendChild(r)}));
   const pz=$("payZone");pz.innerHTML="";
-  if(!pk){if(ords.length){const b=document.createElement("button");b.className="big red";b.textContent="🏃 Je pars payer";b.onclick=goPay;pz.appendChild(b)}}
+  if(!pk){if(ords.length){if(payOpen()){const b=document.createElement("button");b.className="big red";b.textContent="🏃 Je pars payer";b.onclick=goPay;pz.appendChild(b)}
+    else{const d=document.createElement("div");d.className="muted";d.style.marginTop="10px";d.textContent=m0?"🔒 « Je pars payer » s'ouvre à "+hhmm(m0.kick-2*3600e3)+" (2h avant le match)":"";pz.appendChild(d)}}}
   else if(iAmPayer&&!paid()){const box=document.createElement("div");box.className="payerbox";
     box.innerHTML=`<b>🏃 Tu es parti payer.</b><div class="muted" style="margin:4px 0 8px">Une fois le paiement fait, appuie ici pour entrer les prix du ticket.</div><button class="big gold" id="paidB">💳 J'ai payé</button><button class="ghost" id="cancB" style="width:100%;margin-top:8px">Annuler</button>`;
     pz.appendChild(box);$("paidB").onclick=iPaid;$("cancB").onclick=cancelPay}
@@ -363,7 +406,11 @@ function render(){
     <div class="row"><input id="ticket" type="number" inputmode="decimal" step="0.01" placeholder="Total ticket €" value="${esc(keep.__t||"")}"><button id="splitB">÷ Diviser</button></div>
     <button class="big gold" id="valB">✅ Envoyer dans la cagnotte</button><button class="ghost" id="cancB" style="width:100%;margin-top:8px">Annuler</button>`;
     pz.appendChild(box);if(fk){const el=fk==="__t"?$("ticket"):document.querySelector(`input[data-pk="${fk}"]`);el&&el.focus()}$("splitB").onclick=splitEq;$("valB").onclick=validatePay;$("cancB").onclick=cancelPay}
-  else{const d=document.createElement("div");d.className="payerbox";d.innerHTML=`🏃 <b>${esc(nameOf(pk))}</b> ${paid()?"a payé, il entre les prix…":"est parti payer…"}`;pz.appendChild(d)}
+  else{const d=document.createElement("div");d.className="payerbox";d.innerHTML=`🏃 <b>${esc(nameOf(pk))}</b> ${paid()?"a payé, il entre les prix…":"est parti payer…"}<div class="muted" style="margin-top:6px">Il n'y va pas finalement ?</div>`;
+    const r=document.createElement("div");r.className="row";r.style.marginTop="8px";
+    const b1=document.createElement("button");b1.className="gold";b1.textContent="💳 C'est moi qui paie";b1.onclick=takeOver;
+    const b2=document.createElement("button");b2.className="ghost";b2.textContent="Annuler";b2.onclick=forceCancel;
+    r.append(b1,b2);d.appendChild(r);pz.appendChild(d)}
 
   // cagnotte
   const b=balances();const bl=$("bals");bl.innerHTML="";
