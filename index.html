@@ -95,15 +95,23 @@ button{min-height:44px;touch-action:manipulation}
 .codes{margin-top:8px;font-size:20px;font-weight:900;letter-spacing:2px;text-align:center;background:rgba(0,0,0,.35);border-radius:12px;padding:10px}
 .lockmsg{background:rgba(0,0,0,.3);border-radius:10px;padding:8px 10px;margin-bottom:10px}
 button:disabled{opacity:.4}
+.qbadge{position:absolute;top:4px;right:0;width:50px;height:50px;min-height:50px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:24px;background:radial-gradient(circle at 35% 30%,#fff3c4,#f5c542 45%,#b8860b);border:2px solid #fff3c4;box-shadow:0 6px 18px rgba(245,197,66,.45)}
+.qbadge .qc{position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;font-size:11px;font-weight:900;border-radius:999px;min-width:18px;padding:1px 5px}
+.qbadge .qc:empty{display:none}
+.quote{background:rgba(0,0,0,.25);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.quote .txt{font-size:17px;font-style:italic;line-height:1.4}
+.quote .meta{margin-top:6px;font-size:13px;color:var(--mut)}
+.quote .meta b{color:var(--gold)}
 .payerbox{background:rgba(227,6,19,.15);border:1px solid var(--red);border-radius:14px;padding:12px;margin-top:12px}
 .mh{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.6}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header>
+<header style="position:relative">
+  <button class="qbadge" id="qBadge" title="Phrases cultes" aria-label="Phrases cultes">🏆<span id="qCount" class="qc"></span></button>
   <div class="stars">★ ★ ★ ★ ★</div>
-  <h1>Miam <span>League</span> <sup style="font-size:13px;color:var(--mut);font-weight:700">1.2</sup></h1>
+  <h1>Miam <span>League</span> <sup style="font-size:13px;color:var(--mut);font-weight:700">1.3</sup></h1>
   <div class="sub">Le vote du soir, les commandes et la cagnotte de l'équipe</div>
     <div class="mebar" id="mebar"></div>
   <div class="status" id="status">Connexion…</div>
@@ -156,6 +164,18 @@ button:disabled{opacity:.4}
   <div id="orders"></div>
   <div id="payZone"></div>
 </div>
+</section>
+
+<!-- PHRASES CULTES -->
+<section class="sec" id="s-quotes">
+<div class="card">
+  <h2>💬 Ajouter une phrase culte</h2>
+  <select id="qWho"></select>
+  <textarea id="qTxt" rows="3" placeholder="Ce qu'il a dit…" style="margin-top:8px;width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 12px;font-size:16px;font-family:inherit;resize:vertical"></textarea>
+  <button class="big gold" id="qAdd">📌 Graver dans le marbre</button>
+</div>
+<div class="card"><h2>🏛️ Le mur des phrases cultes</h2><div id="qList"></div></div>
+<button class="ghost" id="qBack" style="width:100%">← Retour</button>
 </section>
 
 <!-- CAGNOTTE -->
@@ -217,7 +237,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const key=s=>String(s).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").slice(0,40)||"x";
 function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1800)}
 
-const S={players:{},presence:{},orders:{},votes:{},matches:{},pronos:{},ledger:{},config:{}};
+const S={quotes:{},players:{},presence:{},orders:{},votes:{},matches:{},pronos:{},ledger:{},config:{}};
 let db=null,me="";try{me=localStorage.getItem("miam_me3")||""}catch(e){}
 const local={load(){try{Object.assign(S,JSON.parse(localStorage.getItem("miam_state3")||"{}"))}catch(e){}},save(){try{localStorage.setItem("miam_state3",JSON.stringify(S))}catch(e){}}};
 async function put(col,id,val){ if(val===null) delete S[col][id]; else S[col][id]=val; render();
@@ -286,12 +306,26 @@ $("newMatch").onclick=()=>{const t=$("cfgAway").value.trim(),d=$("cfgDate").valu
 const itemsOf=k=>{const o=S.orders[k];if(!o)return[];return o.items?o.items:(o.item?[o.item]:[])};
 function delItem(i){const it=itemsOf(me).slice();it.splice(i,1);put("orders",me,it.length?{name:nameOf(me),items:it}:null)}
 $("myItem").onkeydown=e=>{if(e.key==="Enter")$("myBtn").click()};
-$("myBtn").onclick=()=>{if(!dayOpen())return toast("Les commandes ouvrent le jour du match");const v=$("myItem").value.trim();if(!v)return;put("orders",me,{name:nameOf(me),items:[...itemsOf(me),v.slice(0,80)]});$("myItem").value="";toast("Commande ajoutée 🧾")};
+$("myBtn").onclick=()=>{if(!orderOpen())return toast("Les commandes ouvrent 2 h avant le match, après le vote");const v=$("myItem").value.trim();if(!v)return;put("orders",me,{name:nameOf(me),items:[...itemsOf(me),v.slice(0,80)]});$("myItem").value="";toast("Commande ajoutée 🧾")};
 /* ---- horaires ---- */
 function presOpen(){const m=curMatch();return !!(m&&Date.now()>=m.kick-48*3600e3)}
 function dayOpen(){const m=curMatch();return !!(m&&isToday(m))}
+function voteClosed(){const m=curMatch();if(!m||!isToday(m))return false;const c=S.config.voteClose;return Date.now()>=m.kick||!!(c&&c.mid===m.id)}
+function closeVote(){const m=curMatch();if(!m)return;if(!confirm("Clôturer le vote maintenant ?"))return;put("config","voteClose",{mid:m.id,by:me});toast("Vote clôturé 🍽️")}
+function voteOpen(){const m=curMatch();return !!(m&&isToday(m))&&!voteClosed()}
+function orderOpen(){const m=curMatch();const n=Date.now();return !!(m&&n>=m.kick-2*3600e3&&n<m.kick&&!payer())}
+const hm=t=>new Date(t).toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"});
 function payOpen(){const m=curMatch();const n=Date.now();return !!(m&&n>=m.kick-2*3600e3&&n<=m.kick+4*3600e3)}
 const hhmm=t=>new Date(t).toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"});
+function fillSelect(sel,list,ph){const cur=sel.value;sel.innerHTML=`<option value="">${ph}</option>`+list.map(p=>`<option value="${esc(p.k)}">${esc(p.n)}</option>`).join("");if(list.some(p=>p.k===cur))sel.value=cur}
+/* ---- phrases cultes ---- */
+const DEFAULT_QUOTES={"q-aristo-1":{who:"Aristo",text:"Je suis pas la putin, mais c'est phénoménal de creer sa !!!!!!!!",by:"",t:Date.UTC(2026,11,3,17,0)}};
+function quotes(){const q={...DEFAULT_QUOTES};Object.entries(S.quotes).forEach(([k,v])=>{if(v&&v.removed)delete q[k];else if(v)q[k]=v});return Object.entries(q).map(([id,v])=>({id,...v})).sort((a,b)=>b.t-a.t)}
+$("qBadge").onclick=()=>showTab("quotes");$("qBack").onclick=()=>showTab("cmd");
+$("qAdd").onclick=()=>{const w=$("qWho").value,t=$("qTxt").value.trim();if(!w)return toast("Qui l'a dit ?");if(!t)return toast("Écris la phrase");
+  put("quotes",Date.now()+"-"+w,{who:nameOf(w),text:t.slice(0,300),by:nameOf(me),t:Date.now()});$("qTxt").value="";toast("Phrase gravée 📌")};
+function delQuote(id){if(!confirm("Supprimer cette phrase ?"))return;put("quotes",id,DEFAULT_QUOTES[id]?{removed:true}:null)}
+
 /* ---- qui reçoit ---- */
 const STADES={vahe:"Stade Vahembley",simon:"San Simon",aristo:"Allianz Harryviera",alain:"Maracalain",robert:"Stade Robert Kopa",allan:"GroupAllan Stadium"};
 const stadeOf=k=>STADES[k]||("Stade "+nameOf(k));
@@ -301,7 +335,7 @@ function unHost(){put("config","host",null)}
 let showCodes=false;
 const payer=()=>(S.config.payer||{}).pk||"";const paid=()=>!!(S.config.payer||{}).paid;
 function iPaid(){put("config","payer",{pk:me,paid:true})}
-function goPay(){if(!payOpen())return toast("Possible à partir de 2h avant le match");put("config","payer",{pk:me});toast("Tu pars payer 🏃")}
+function goPay(){if(!payOpen())return toast("Possible à partir de 2 h avant le match");put("config","payer",{pk:me});toast("Tu pars payer 🏃")}
 function cancelPay(){put("config","payer",null)}
 function takeOver(){if(!confirm(nameOf(payer())+" est indiqué comme parti payer. C'est toi qui paies à sa place ?"))return;put("config","payer",{pk:me});toast("C'est toi qui paies 💳")}
 function forceCancel(){if(!confirm("Annuler le « parti payer » de "+nameOf(payer())+" ?"))return;put("config","payer",null);toast("Annulé")}
@@ -337,8 +371,8 @@ function pay(d){if(!confirm(`${d.from} a remboursé ${eur(d.amount)} à ${d.to} 
 /* ---- vote ---- */
 function leader(){const c={};Object.values(S.votes).forEach(v=>{const l=v.r==="autre"?(v.other||"Autre"):RESTOS.find(r=>r.id===v.r)?.nm;if(l)c[l]=(c[l]||0)+1});
   const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return top?{label:top[0],n:top[1]}:null}
-function vote(r){if(!dayOpen())return toast("Le vote ouvre le jour du match");if(r==="autre"){$("autreBox").style.display="flex";return}put("votes",me,{name:nameOf(me),r})}
-$("autreBtn").onclick=()=>{const v=$("autreIn").value.trim();if(!v)return;put("votes",me,{name:nameOf(me),r:"autre",other:v.slice(0,30)});$("autreIn").value=""};
+function vote(r){if(!voteOpen())return toast(payOpen()?"Le vote est terminé":"Le vote a lieu le jour du match");if(r==="autre"){$("autreBox").style.display="flex";return}put("votes",me,{name:nameOf(me),r})}
+$("autreBtn").onclick=()=>{if(!voteOpen())return toast("Vote fermé");const v=$("autreIn").value.trim();if(!v)return;put("votes",me,{name:nameOf(me),r:"autre",other:v.slice(0,30)});$("autreIn").value=""};
 
 /* ---- render ---- */
 function chip(txt,cls){const c=document.createElement("div");c.className="chip"+(cls?" "+cls:"");c.textContent=txt;return c}
@@ -363,12 +397,23 @@ function render(){
   ps.forEach(p=>pr.appendChild(chip(`${p.name} : ${p.h}-${p.a}`)));
   if(m&&!ps.length&&open)pr.innerHTML='<span class="muted">Aucun prono pour l\'instant</span>';
 
+  // phrases cultes
+  const qs=quotes();$("qCount").textContent=qs.length||"";
+  fillSelect($("qWho"),all,"— Qui l'a dit ? —");
+  const ql=$("qList");ql.innerHTML="";qs.forEach(q=>{const d=document.createElement("div");d.className="quote";
+    const dt=new Date(q.t).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",day:"numeric",month:"long",year:"numeric"});
+    d.innerHTML=`<div class="txt">« ${esc(q.text)} »</div><div class="meta">— <b>${esc(q.who)}</b>, le ${dt}${q.by?` · noté par ${esc(q.by)}`:""}</div>`;
+    if(q.by&&key(q.by)===me){const x=document.createElement("button");x.className="ghost";x.textContent="✕";x.style.cssText="min-height:28px;padding:2px 8px;font-size:12px;float:right;margin-top:-22px";x.onclick=()=>delQuote(q.id);d.appendChild(x)}
+    ql.appendChild(d)});
+  if(!qs.length)ql.innerHTML='<div class="muted">Aucune phrase pour l\'instant</div>';
+
   // qui reçoit
   const hz=$("hostZone");hz.innerHTML="";const hk=curHost();
   if(!m){hz.innerHTML='<div class="muted">Aucun match programmé</div>'}
   else if(hk){const b=document.createElement("button");b.className="stadium";
     b.innerHTML=`<span class="ic">🏟️</span><span style="flex:1"><span class="muted">Le match a lieu au :</span><br><span class="nm">${esc(stadeOf(hk))}</span><br><span class="muted">chez ${esc(nameOf(hk))}</span><span class="okbadge">✅ Validé</span></span>`;
     hz.appendChild(b);
+    if(hk===me&&voteOpen()){const c=document.createElement("button");c.className="big";c.textContent="🔒 Clôturer le vote (tu reçois)";c.onclick=closeVote;hz.appendChild(c)}
     if(hk===me){const x=document.createElement("button");x.className="ghost";x.style.cssText="width:100%;margin-top:8px";x.textContent="Je ne reçois plus";x.onclick=unHost;hz.appendChild(x)}}
   else{const t=document.createElement("div");t.className="muted";t.style.marginBottom="8px";t.textContent="Personne n'a encore dit qu'il reçoit.";
     const b=document.createElement("button");b.className="big gold";b.textContent="🏠 Je reçois chez moi ("+stadeOf(me)+")";b.onclick=iHost;hz.append(t,b)}
@@ -379,10 +424,12 @@ function render(){
   if(!presOpen()){const t=document.createElement("div");t.className="muted";t.style.cssText="margin-top:8px;width:100%";const mm=curMatch();t.textContent=mm?"🔒 Présence ouverte à partir du "+new Date(mm.kick-48*3600e3).toLocaleString("fr-FR",{timeZone:"Europe/Paris",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"🔒 Aucun match programmé";pl.appendChild(t)}
 
   // ma commande
-  const dOpen=dayOpen();const m0=curMatch();
-  const lockTxt=m0?"🔒 Ouvre le jour du match ("+new Date(m0.kick).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",weekday:"long",day:"numeric",month:"long"})+")":"🔒 Aucun match programmé";
-  $("voteLock").style.display=dOpen?"none":"block";$("voteLock").textContent=lockTxt;$("restos").style.opacity=dOpen?1:.35;
-  $("orderLock").style.display=dOpen?"none":"block";$("orderLock").textContent=lockTxt;$("myItem").disabled=!dOpen;$("myBtn").disabled=!dOpen;
+  const vOpen=voteOpen(),oOpen=orderOpen();const m0=curMatch();
+  const jour=m0?new Date(m0.kick).toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",weekday:"long",day:"numeric",month:"long"}):"";
+  const vTxt=!m0?"🔒 Aucun match programmé":vOpen?"":payOpen()?"✅ Vote terminé":(isToday(m0)?"":"🔒 Le vote ouvre le "+jour);
+  $("voteLock").style.display=vTxt?"block":"none";$("voteLock").textContent=vTxt;$("restos").style.opacity=vOpen?1:.35;
+  const oTxt=!m0?"🔒 Aucun match programmé":oOpen?"":(payer()?"🏃 Commandes closes : "+nameOf(payer())+" est parti payer":Date.now()>=m0.kick&&isToday(m0)?"🔒 Commandes closes (coup d'envoi passé)":"🔒 Commandes ouvertes de "+hm(m0.kick-2*3600e3)+" au coup d'envoi ("+hm(m0.kick)+")"+(isToday(m0)?"":" le "+jour));
+  $("orderLock").style.display=oTxt?"block":"none";$("orderLock").textContent=oTxt;$("myItem").disabled=!oOpen;$("myBtn").disabled=!oOpen;
   const L=leader();$("cmdResto").textContent=L?"· "+L.label:"";
   $("myItem").placeholder=itemsOf(me).length?"Ajouter une autre commande…":"Ex : Menu Big Mac, grec frites…";
 
@@ -397,7 +444,7 @@ function render(){
     od.appendChild(r)}));
   const pz=$("payZone");pz.innerHTML="";
   if(!pk){if(ords.length){if(payOpen()){const b=document.createElement("button");b.className="big red";b.textContent="🏃 Je pars payer";b.onclick=goPay;pz.appendChild(b)}
-    else{const d=document.createElement("div");d.className="muted";d.style.marginTop="10px";d.textContent=m0?"🔒 « Je pars payer » s'ouvre à "+hhmm(m0.kick-2*3600e3)+" (2h avant le match)":"";pz.appendChild(d)}}}
+    else{const d=document.createElement("div");d.className="muted";d.style.marginTop="10px";d.textContent=m0?"🔒 « Je pars payer » s'ouvre à "+hm(m0.kick-2*3600e3)+"":"";pz.appendChild(d)}}}
   else if(iAmPayer&&!paid()){const box=document.createElement("div");box.className="payerbox";
     box.innerHTML=`<b>🏃 Tu es parti payer.</b><div class="muted" style="margin:4px 0 8px">Une fois le paiement fait, appuie ici pour entrer les prix du ticket.</div><button class="big gold" id="paidB">💳 J'ai payé</button><button class="ghost" id="cancB" style="width:100%;margin-top:8px">Annuler</button>`;
     pz.appendChild(box);$("paidB").onclick=iPaid;$("cancB").onclick=cancelPay}
@@ -436,7 +483,7 @@ function render(){
   RESTOS.forEach(r=>{const n=votes.filter(v=>v.r===r.id).length;const d=document.createElement("button");d.className="resto"+(mine&&mine.r===r.id?" on":"");
     d.innerHTML=`<div class="ico">${r.ico}</div><div class="nm">${r.nm}</div>${n?`<div class="ct">${n}</div>`:""}<div class="bar"><i style="width:${votes.length?n/votes.length*100:0}%"></i></div>`;
     d.onclick=()=>vote(r.id);box.appendChild(d)});
-  $("leader").textContent=L?`🏆 En tête : ${L.label} (${L.n} vote${L.n>1?"s":""})`:"Personne n'a voté";
+  $("leader").textContent=(voteClosed()&&L)?`🍽️ Repas choisi : ${L.label} (${L.n} vote${L.n>1?"s":""})`:L?`🏆 En tête : ${L.label} (${L.n} vote${L.n>1?"s":""})`:"Personne n'a voté";
   const vs=$("voters");vs.innerHTML="";votes.forEach(v=>vs.appendChild(chip(`${v.name} → ${v.r==="autre"?(v.other||"Autre"):RESTOS.find(r=>r.id===v.r)?.nm}`)));
 
   // onglet matchs
